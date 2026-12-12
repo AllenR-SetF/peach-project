@@ -1,0 +1,51 @@
+name: Deploy invites to GitHub Pages
+
+# Builds every folder that has a package.json and publishes each one
+# at https://<username>.github.io/<repo-name>/<folder-name>/
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build every invite folder
+        run: |
+          set -e
+          mkdir -p _site
+          for dir in */; do
+            dir="${dir%/}"
+            [ -f "$dir/package.json" ] || continue
+            echo "::group::Building $dir"
+            (cd "$dir" && npm ci && npm run build)
+            cp -r "$dir/dist" "_site/$dir"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
