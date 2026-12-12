@@ -3,7 +3,11 @@ import { sendBooking } from '../formspree.js'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
-const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+// Today's date in Manila, no matter where the site is opened from
+function todayInManila() {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }).split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
 const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString()
 
 function buildMonth(year, month) {
@@ -25,7 +29,7 @@ function formatTime(t) {
 }
 
 export default function DatePicker({ onBack, onConfirmed }) {
-  const today = startOfDay(new Date())
+  const today = todayInManila()
   const [view, setView] = useState({ y: today.getFullYear(), m: today.getMonth() })
   const [selected, setSelected] = useState(null)
   const [time, setTime] = useState('19:00')
